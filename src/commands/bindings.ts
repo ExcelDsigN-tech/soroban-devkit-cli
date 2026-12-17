@@ -8,20 +8,8 @@ import { resolveNetworkConfig } from "../utils/network";
  * Build the success message printed after bindings are written.
  * Public so it can be tested in isolation.
  */
-export function successMessage(outputPath: string, functionCount: number): string {
-  const noun = functionCount === 1 ? "function" : "functions";
-  return `Bindings written to ${outputPath} (${functionCount} ${noun})`;
-}
-
-/**
- * Count the contract methods in the bindings source returned by
- * BindingGenerator.generate(). Each generated method delegates through
- * exactly one `this.simulator.simulate(...)` call, so counting those calls
- * matches the number of methods in the written file exactly.
- * Public so it can be tested in isolation.
- */
-export function countGeneratedFunctions(bindingsContent: string): number {
-  return bindingsContent.match(/this\.simulator\.simulate\(/g)?.length ?? 0;
+export function successMessage(outputPath: string): string {
+  return `Bindings written to ${outputPath}`;
 }
 
 /**
@@ -50,15 +38,15 @@ export function registerBindings(program: Command): void {
         const network = opts.network ?? config.network ?? "testnet";
         const contractId = resolveContractId(opts.contract, config);
         const networkConfig = resolveNetworkConfig(network, opts.rpcUrl, config.rpcHeaders);
+
         const gen = new BindingGenerator({
           contractId,
           outputDir: opts.output,
           network: networkConfig,
         });
-        const bindingsContent = await gen.generate();
-        printSuccess(
-          successMessage(gen.outputPath(), countGeneratedFunctions(bindingsContent))
-        );
+
+        await gen.generate();
+        printSuccess(successMessage(gen.outputPath()));
       } catch (err) {
         printError(extractErrorMessage(err));
         process.exitCode = 1;
