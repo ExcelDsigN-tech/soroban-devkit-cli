@@ -52,6 +52,8 @@ sdev --version
 
 Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stellar-sdk` dependency).
 
+**What to expect:** a first-time setup downloads about 225 MB of `node_modules` (core ≈ 127 MB, cli ≈ 98 MB, most of it dev tooling such as TypeScript, Jest and ESLint) and took about a minute on a cold npm cache: roughly 50 s for core's `npm install`, 6 s for the cli's, and 1 s for each `npm run build`. Measured with Node 22 and npm 10 on macOS (arm64); your time will vary with network speed.
+
 ---
 
 ## Commands
@@ -336,6 +338,61 @@ or, for an invalid file:
 ```
 
 Exits `0` if the file is valid or missing (no config file is a valid state — every field is optional), `1` if it has errors.
+
+---
+
+## A day in the life
+
+One workflow, four commands, against the already-deployed testnet token from the [demo](demo/) (`sdev` doesn't deploy contracts — use the `stellar` CLI for that). Run it in an empty directory.
+
+```bash
+# 1. Give the contract a short name, once.
+sdev config init
+sdev config add-alias token CCIHBZTH725SORDJYCH74HKP7GSSC52S6JT3BNH2JEQDLAKY5UXUSXST
+
+# 2. Check a balance before sending anything.
+sdev simulate --contract token --method balance \
+  --caller GC3BJ52UL6CBAJBSZRX5DIPHXUW6OGJFVWMQKV3GLBMXHEZ66BWLXZN6 \
+  --args '["GC3BJ52UL6CBAJBSZRX5DIPHXUW6OGJFVWMQKV3GLBMXHEZ66BWLXZN6"]'
+
+# 3. Leave this running to watch transfers as they happen (Ctrl+C to stop).
+sdev monitor --contract token --filter transfer
+
+# 4. Found a raw event in an explorer? Decode it.
+sdev decode --data "AAAABwAAAABlU/EA" --topics "AAAADwAAAA90aW1lcG9pbnRfZXZlbnQA"
+```
+
+Step 2 prints the contract's current balance, so your `Return Value` and fees will differ:
+
+```
+✔ Simulation successful
+
+  Method:            balance
+  Contract:          CCIHBZTH725SORDJYCH74HKP7GSSC52S6JT3BNH2JEQDLAKY5UXUSXST
+  Network:           testnet
+
+  Return Value     : "999700"
+
+  Min Resource Fee : 365,643 stroops
+  Instructions     : 496,488
+```
+
+Step 3 prints its banner, then one entry per matching event once someone transfers:
+
+```
+◎ Watching CCIHBZTH725SORDJYCH74HKP7GSSC52S6JT3BNH2JEQDLAKY5UXUSXST on testnet for "transfer" events (polling every adaptive)
+```
+
+Step 4 prints:
+
+```json
+{
+  "decodedTopics": [
+    "timepoint_event"
+  ],
+  "decodedData": "1700000000"
+}
+```
 
 ---
 

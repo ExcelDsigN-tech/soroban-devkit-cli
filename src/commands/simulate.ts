@@ -21,6 +21,24 @@ export function parseArgs(raw: string): unknown[] {
   return parsed;
 }
 
+const REQUIRED_TEXT_OPTIONS = ["contract", "method", "caller"] as const;
+
+/**
+ * Reject an empty or whitespace-only --contract, --method or --caller up
+ * front. Left alone, each one reaches the RPC and comes back as an opaque
+ * downstream failure (e.g. "HostError: Error(WasmVm, MissingValue)" or
+ * "invalid version byte"). O(1): three fixed options, one trim() each.
+ */
+export function assertNoBlankOptions(
+  opts: Record<(typeof REQUIRED_TEXT_OPTIONS)[number], string>
+): void {
+  for (const name of REQUIRED_TEXT_OPTIONS) {
+    if (opts[name].trim() === "") {
+      throw new Error(`--${name} must not be empty or whitespace-only`);
+    }
+  }
+}
+
 export function registerSimulate(program: Command): void {
   program
     .command("simulate")
@@ -35,6 +53,7 @@ export function registerSimulate(program: Command): void {
     // Happy path: load config and network, encode args, simulate the call, then print the result (or raw JSON when --json is set).
     .action(async (opts) => {
       try {
+        assertNoBlankOptions(opts);
         const config = loadConfig();
         const network = opts.network ?? config.network ?? "testnet";
         const networkConfig = resolveNetworkConfig(network, opts.rpcUrl, config.rpcHeaders);
