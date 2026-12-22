@@ -54,6 +54,16 @@ Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stella
 
 **What to expect:** a first-time setup downloads about 225 MB of `node_modules` (core ≈ 127 MB, cli ≈ 98 MB, most of it dev tooling such as TypeScript, Jest and ESLint) and took about a minute on a cold npm cache: roughly 50 s for core's `npm install`, 6 s for the cli's, and 1 s for each `npm run build`. Measured with Node 22 and npm 10 on macOS (arm64); your time will vary with network speed.
 
+### Supported platforms
+
+| Platform | Status |
+|----------|--------|
+| Linux | Tested: CI builds, lints and runs the full test suite on every push and PR (`ubuntu-latest`, inside a `node:20-alpine` Docker image) |
+| macOS | Manually verified (install and build, timing above); not covered by CI |
+| Windows | Untested |
+
+Platform-specific features: `sdev completion` generates scripts for bash, zsh and fish only (no PowerShell), and `demo/run.sh` requires bash.
+
 ---
 
 ## Commands
@@ -313,6 +323,8 @@ sdev config add-alias token CXXXXXX...
 ```
 
 Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases.
+
+Alias names that match flag names (`contract`, `network`, `filter`, ...) are safe: `--contract network` always resolves the alias `network`, and the real `--network` flag is unaffected. A name starting with `-` is read as an option, so `add-alias --network C...` fails with an unknown-option error; to store one anyway, put `--` first (`sdev config add-alias -- --network C...`). Covered by `tests/commands/alias-collision.test.ts`.
 
 See [Configuration File](#configuration-file) below for how `aliases` is actually used once set.
 

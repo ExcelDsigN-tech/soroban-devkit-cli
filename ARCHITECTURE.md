@@ -360,9 +360,31 @@ soroban-devkit-cli/
 |---------|-----|
 | `@soroban-devkit/core` | All Stellar/Soroban logic |
 | `commander` | Argument parsing and sub-command routing |
-| `chalk` | Terminal color output |
-| `ora` | Spinner for long-running operations |
-| `table` | ASCII table rendering for simulation results |
+
+---
+
+## Node APIs used
+
+What this CLI itself touches on the user's machine (network access happens inside `@soroban-devkit/core`, not here). `tests/node-apis.test.ts` fails if the module list drifts from the real imports in `src/`.
+
+**Built-in modules**
+
+| Module | Used for | Where |
+|--------|----------|-------|
+| `fs` | `existsSync`, `readFileSync`, `writeFileSync` on `sdev.config.json` | `utils/config.ts`, `commands/config.ts` |
+| `path` | `resolve` the config file against the working directory | `utils/config.ts`, `commands/config.ts` |
+
+**Globals**
+
+| API | Used for | Where |
+|-----|----------|-------|
+| `process.argv` | Command-line arguments | `cli.ts` |
+| `process.cwd()` | Locating `sdev.config.json` | `utils/config.ts`, `commands/config.ts` |
+| `process.stdin` (`isTTY`, `setEncoding`, `on`) | Reading piped XDR | `commands/decode.ts` |
+| `process.stdout.write`, `process.stderr.write` | All output | most commands, `utils/format.ts` |
+| `process.exitCode`, `process.exit` | Exit status | all commands |
+| `process.on("SIGINT" / "SIGTERM")` | Graceful shutdown | `commands/monitor.ts` |
+| `setTimeout` | Polling delay | `commands/monitor.ts` |
 
 ---
 
